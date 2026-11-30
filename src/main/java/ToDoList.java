@@ -2,7 +2,9 @@
 import java.io.*;
 import java.nio.file.*;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+
 
 public class ToDoList {
     private static final Path DIR =
@@ -37,6 +39,15 @@ public class ToDoList {
 
     public boolean markNotDone(int index) {
         return setDone(index, false);
+    }
+
+    public void clear() {
+        items.clear();
+        save();
+    }
+
+    public List<Item> getItems() {
+        return Collections.unmodifiableList(items);
     }
 
     public int size() {
