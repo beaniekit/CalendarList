@@ -30,6 +30,7 @@ public class CalendarList extends JFrame {
     private boolean loading;
     private boolean refreshing;
 
+
     public CalendarList() {
         super("Notes");
         saveTimer.setRepeats(false);
@@ -47,8 +48,9 @@ public class CalendarList extends JFrame {
         });
     }
 
-    // ---------- persistence ----------
-
+    /**
+     * Loads and sorts all notes into the JList to be grabbed and opened.
+     */
     private void loadNotes() {
         try {
             Files.createDirectories(DIR);
@@ -75,6 +77,10 @@ public class CalendarList extends JFrame {
         currentNote.saveNote();
     }
 
+    /**
+     * Only saves if the timer isn't running. This prevents
+     * constant saves to the file for every keystroke.
+     */
     private void flushSave() {
         if (saveTimer.isRunning()) {
             saveTimer.stop();
@@ -82,7 +88,9 @@ public class CalendarList extends JFrame {
         }
     }
 
-
+    /**
+     * @param note Note being shown
+     */
     private void showNote(Note note) {
         loading = true;
         editor.setText(note == null || note.getText() == null ? "" : note.getText());
@@ -91,13 +99,16 @@ public class CalendarList extends JFrame {
         loading = false;
     }
 
+    /**
+     * Creates a new note with the prompted name. Prevents any duplicates from occurring.
+     */
     private void newNote() {
         String name = JOptionPane.showInputDialog(this, "Note name:", "New Note",
                 JOptionPane.PLAIN_MESSAGE);
         if (name == null) return;
         name = name.strip();
         if (name.isEmpty()) return;
-        String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+        String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_"); // Removes characters not allowed.
         Path file = DIR.resolve(safe + ".txt");
 
         if (Files.exists(file)) {
@@ -115,6 +126,9 @@ public class CalendarList extends JFrame {
         editor.requestFocusInWindow();
     }
 
+    /**
+     * Deletes the currently selected note.
+     */
     private void deleteNote() {
         if (currentNote == null) return;
         int ok = JOptionPane.showConfirmDialog(this, "Delete this note?", "Delete",
@@ -131,6 +145,9 @@ public class CalendarList extends JFrame {
         else showNote(null);
     }
 
+    /**
+     * Refreshes the list of notes on the left.
+     */
     private void refreshList() {
         refreshing = true;
         String q = search.getText().toLowerCase().trim();
@@ -144,6 +161,9 @@ public class CalendarList extends JFrame {
         refreshing = false;
     }
 
+    /**
+     * Collects all of the listeners so we don't have to create redundant code for when text gets modified.
+     */
     private static DocumentListener simpleListener(Runnable r) {
         return new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { r.run(); }
@@ -152,6 +172,9 @@ public class CalendarList extends JFrame {
         };
     }
 
+    /**
+     * UI Builder
+     */
     private void buildUi() {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setSize(800, 520);
