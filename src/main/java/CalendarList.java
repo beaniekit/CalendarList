@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -188,6 +190,20 @@ public class CalendarList extends JFrame {
         if (showingTodos) refreshTodos(); else refreshList();
     }
 
+    private LocalDate askForDate() {
+        while (true) {
+            String input = JOptionPane.showInputDialog(this, "Due date (YYYY-MM-DD):",
+                    "Due Date", JOptionPane.PLAIN_MESSAGE);
+            if (input == null) return null;
+            try {
+                return LocalDate.parse(input.strip());
+            } catch (DateTimeParseException e) {
+                JOptionPane.showMessageDialog(this,
+                        "Please use the format YYYY-MM-DD, for example 2026-12-31.");
+            }
+        }
+    }
+
     private void newTodo() {
         String name = JOptionPane.showInputDialog(this, "Todo name:", "New Todo",
                 JOptionPane.PLAIN_MESSAGE);
@@ -200,6 +216,14 @@ public class CalendarList extends JFrame {
         String desc = JOptionPane.showInputDialog(this, "Description:", "New Todo",
                 JOptionPane.PLAIN_MESSAGE);
         if (desc == null || desc.isBlank()) return;
+
+        LocalDate due = null;
+        int addDate = JOptionPane.showConfirmDialog(this, "Add a due date?", "New Todo",
+                JOptionPane.YES_NO_OPTION);
+        if (addDate == JOptionPane.YES_OPTION) {
+            due = askForDate(); // null if they cancel, which just means "no date"
+        }
+
         ToDoList.addItem(name, desc);
         refreshTodos();
     }
