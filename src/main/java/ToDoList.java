@@ -9,7 +9,7 @@ import java.util.List;
 
 public class ToDoList {
     private static final Path DIR =
-            Paths.get(System.getProperty("user.home"), ".calendarlists");
+            Paths.get(System.getProperty("user.home"), ".calendarlist");
     private static final Path FILE = DIR.resolve("todolist.dat");
 
     private static final List<Item> items = load();
