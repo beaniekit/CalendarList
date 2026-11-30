@@ -12,57 +12,75 @@ public class ToDoList {
             Paths.get(System.getProperty("user.home"), ".calendarlists");
     private static final Path FILE = DIR.resolve("todolist.dat");
 
-    private final List<Item> items;
+    private static final List<Item> items = load();;
 
-    public ToDoList() {
-        items = load();
-    }
 
-    public boolean addItem(String description) {
+    public static boolean addItem(String name, String description) {
         if (description == null || description.isBlank()) {
             return false;
         }
-        items.add(new Item(description.trim()));
+        items.add(new Item(name, description.trim()));
         save();
         return true;
     }
 
-    public boolean removeItem(int index) {
+    public static boolean addItem(String name, String description, LocalDate deadline) {
+        if (description == null || description.isBlank()) {
+            return false;
+        }
+        items.add(new Item(name, description.trim(), deadline));
+        save();
+        return true;
+    }
+
+    public static boolean removeItem(int index) {
         if (!isValid(index)) return false;
         items.remove(index);
         save();
         return true;
     }
 
-    public boolean markDone(int index) {
+    public static boolean markDone(int index) {
         return setDone(index, true);
     }
 
-    public boolean markNotDone(int index) {
+    public static boolean markNotDone(int index) {
         return setDone(index, false);
     }
 
-    public void clear() {
+    public static void clear() {
         items.clear();
         save();
     }
 
-    public List<Item> getItems() {
+    public static List<Item> getItems() {
         return Collections.unmodifiableList(items);
     }
 
-    public int size() {
+    public static Item getItem(int index) {
+        if (!isValid(index)) return null;
+        return items.get(index);
+    }
+
+    public static Item getItem(String name) {
+        for (Item item : items) {
+            if (item.getName().equals(name)) return item;
+        }
+        return null;
+    }
+
+    public static int size() {
         return items.size();
     }
 
-    private boolean setDone(int index, boolean done) {
+    private static boolean setDone(int index, boolean done) {
         if (!isValid(index)) return false;
         items.get(index).done = done;
         save();
         return true;
     }
 
-    private boolean isValid(int index) {
+    private static boolean isValid(int index) {
         return index >= 0 && index < items.size();
     }
 
@@ -96,7 +114,7 @@ public class ToDoList {
         return result;
     }
 
-    public void save() {
+    public static void save() {
         try {
             Files.createDirectories(DIR);
             Path temp = DIR.resolve("todolist.dat.tmp");
@@ -114,8 +132,7 @@ public class ToDoList {
         return FILE;
     }
 
-    @Override
-    public String toString() {
+    public static String getItemList() {
         if (items.isEmpty()) return "(no items)\n";
         String itemString = "";
         for (int i = 0; i < items.size(); i++) {
@@ -127,17 +144,24 @@ public class ToDoList {
     private static class Item implements Serializable {
         private static final long serialVersionUID = 1L;
 
+        private final String name;
         private final String description;
         private boolean done;
         private LocalDate dueBy;
 
-        public Item(String description) {
+        public Item(String name, String description) {
+            this.name = name;
             this.description = description;
         }
 
-        public Item(String description, LocalDate dueBy) {
+        public Item(String name, String description, LocalDate dueBy) {
+            this.name = name;
             this.description = description;
             this.dueBy = dueBy;
+        }
+
+        public String getName() {
+            return name;
         }
 
         public String getDescription() {
@@ -155,11 +179,12 @@ public class ToDoList {
     }
 
     static void main(String[] args) {
-        ToDoList todo = new ToDoList();
-        todo.addItem("Item added at " + java.time.LocalTime.now().withNano(0));
-        if (todo.size() == 1) todo.markDone(0);
+        ToDoList.addItem("" + java.time.LocalTime.now().withNano(0), "Item added at " + java.time.LocalTime.now().withNano(0));
+        if (ToDoList.size() == 1) ToDoList.markDone(0);
 
         System.out.println("Saved to: " + getFile());
-        System.out.print(todo.toString());
+        System.out.println(ToDoList.getItemList());
+        System.out.println(ToDoList.getItem(0));
+        System.out.println(ToDoList.getItem("14:18:12"));
     }
 }
