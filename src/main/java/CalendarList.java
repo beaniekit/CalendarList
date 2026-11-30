@@ -17,7 +17,7 @@ import java.util.stream.Stream;
  * Notes are saved as plain .txt files in ~/.notes
  */
 public class CalendarList extends JFrame {
-    private static final Path DIR = Paths.get(System.getProperty("user.home"), ".notes");
+    private static final Path DIR = Paths.get(System.getProperty("user.home"), ".calendarlist");
 
     private final List<Note> allNotes = new ArrayList<>();
     private final DefaultListModel<Note> model = new DefaultListModel<>();
