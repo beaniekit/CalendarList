@@ -14,7 +14,6 @@ public class ToDoList {
 
     private static final List<Item> items = load();
 
-
     public static boolean addItem(String name, String description) {
         if (description == null || description.isBlank()) {
             return false;
