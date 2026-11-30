@@ -12,7 +12,7 @@ public class ToDoList {
             Paths.get(System.getProperty("user.home"), ".calendarlists");
     private static final Path FILE = DIR.resolve("todolist.dat");
 
-    private static final List<Item> items = load();;
+    private static final List<Item> items = load();
 
 
     public static boolean addItem(String name, String description) {

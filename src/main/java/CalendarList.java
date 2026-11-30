@@ -2,22 +2,23 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.*;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
 
-/**
- * Notes - a note-taking app.
- * Notes are saved as plain .txt files in ~/.notes
- */
+// Edits are marked with "// NEW" or "// CHANGED" comments.
 public class CalendarList extends JFrame {
     private static final Path DIR = Paths.get(System.getProperty("user.home"), ".calendarlist");
 
@@ -27,6 +28,13 @@ public class CalendarList extends JFrame {
     private final JTextArea editor = new JTextArea();
     private final JTextField search = new JTextField();
     private final Timer saveTimer = new Timer(500, e -> save());
+
+    private final DefaultListModel<ToDoList.Item> todoModel = new DefaultListModel<>();
+    private final JList<ToDoList.Item> todoList = new JList<>(todoModel);
+    private final CardLayout cards = new CardLayout();
+    private final JPanel listCards = new JPanel(cards);
+    private JButton modeBtn;
+    private boolean showingTodos;
 
     private Note currentNote;
     private boolean loading;
@@ -164,6 +172,48 @@ public class CalendarList extends JFrame {
         refreshing = false;
     }
 
+    private void refreshTodos() {
+        todoModel.clear();
+        String q = search.getText().toLowerCase().trim();
+        for (ToDoList.Item item : ToDoList.getItems()) {
+            if (q.isEmpty() || item.getName().toLowerCase().contains(q)) todoModel.addElement(item);
+        }
+    }
+
+    private void toggleMode() {
+        showingTodos = !showingTodos;
+        cards.show(listCards, showingTodos ? "todos" : "notes");
+        modeBtn.setText(showingTodos ? "Notes" : "Todos"); // label shows where you'll go next
+        search.setText("");
+        if (showingTodos) refreshTodos(); else refreshList();
+    }
+
+    private void newTodo() {
+        String name = JOptionPane.showInputDialog(this, "Todo name:", "New Todo",
+                JOptionPane.PLAIN_MESSAGE);
+        if (name == null || name.isBlank()) return;
+        name = name.strip();
+        if (ToDoList.getItem(name) != null) { // tokens look items up by name, so names must be unique
+            JOptionPane.showMessageDialog(this, "A todo named \"" + name + "\" already exists.");
+            return;
+        }
+        String desc = JOptionPane.showInputDialog(this, "Description:", "New Todo",
+                JOptionPane.PLAIN_MESSAGE);
+        if (desc == null || desc.isBlank()) return;
+        ToDoList.addItem(name, desc);
+        refreshTodos();
+    }
+
+    private void deleteTodo() {
+        ToDoList.Item item = todoList.getSelectedValue();
+        if (item == null) return;
+        int ok = JOptionPane.showConfirmDialog(this, "Delete this todo?", "Delete",
+                JOptionPane.OK_CANCEL_OPTION);
+        if (ok != JOptionPane.OK_OPTION) return;
+        ToDoList.removeItem(ToDoList.getItems().indexOf(item));
+        refreshTodos();
+    }
+
     /**
      * Collects all of the listeners so we don't have to create redundant code for when text gets modified.
      */
@@ -194,7 +244,7 @@ public class CalendarList extends JFrame {
                 String token = reference.substring(start, i + 1);
                 String[] info = reference.substring(start + 1, i).split(",");  // Info[0] is command Info[1] is id
                 if (info.length == 2 && info[0].trim().equals("ToDo")) {
-                    Object item = ToDoList.getItem(info[1].trim());
+                    ToDoList.Item item = ToDoList.getItem(info[1].trim()); // CHANGED: was Object
                     if (item != null) {
                         clean = clean.replace(token, item.toString());
                     }
@@ -226,22 +276,66 @@ public class CalendarList extends JFrame {
             showNote(currentNote);
         });
 
-        search.putClientProperty("JTextField.placeholderText", "Search...");
-        search.setToolTipText("Search notes");
-        search.getDocument().addDocumentListener(simpleListener(this::refreshList));
+        todoList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        todoList.setCellRenderer(new DefaultListCellRenderer() { // for whenever it gets repainted and needs to update
+            @Override
+            public Component getListCellRendererComponent(JList<?> l, Object value, int index,
+                                                          boolean selected, boolean focus) {
+                super.getListCellRendererComponent(l, value, index, selected, focus);
+                if (value instanceof ToDoList.Item item) {
+                    setText((item.isDone() ? "[x] " : "[ ] ") + item.getName());
+                }
+                return this;
+            }
+        });
+        todoList.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() != 2) return;
+                ToDoList.Item item = todoList.getSelectedValue();
+                if (item == null) return;
+                int i = ToDoList.getItems().indexOf(item);
+                if (item.isDone()) ToDoList.markNotDone(i); else ToDoList.markDone(i);
+                todoList.repaint();
+                if (!editor.hasFocus()) showClean();
+            }
+        });
+
+        search.setToolTipText("Search");
+        search.getDocument().addDocumentListener(simpleListener(() -> {
+            if (showingTodos) refreshTodos(); else refreshList();
+        }));
 
         JButton newBtn = new JButton("New");
         JButton delBtn = new JButton("Delete");
-        newBtn.addActionListener(e -> newNote());
-        delBtn.addActionListener(e -> deleteNote());
+
+        newBtn.addActionListener(e -> { if (showingTodos) newTodo(); else newNote(); });
+        delBtn.addActionListener(e -> { if (showingTodos) deleteTodo(); else deleteNote(); });
         JPanel buttons = new JPanel(new GridLayout(1, 2, 6, 0));
         buttons.add(newBtn);
         buttons.add(delBtn);
 
+        modeBtn = new JButton("Todos");
+        modeBtn.addActionListener(e -> toggleMode());
+        JButton calendarBtn = new JButton("Calendar");
+        calendarBtn.addActionListener(e ->
+                JOptionPane.showMessageDialog(this, "hey wait im working on it"));
+
+        JPanel topBar = new JPanel(new GridLayout(1, 2, 6, 0));
+        topBar.add(modeBtn);
+        topBar.add(calendarBtn);
+
+        JPanel header = new JPanel(new BorderLayout(0, 6));
+        header.add(topBar, BorderLayout.NORTH);
+        header.add(search, BorderLayout.CENTER);
+
+        listCards.add(new JScrollPane(list), "notes");
+        listCards.add(new JScrollPane(todoList), "todos");
+
         JPanel left = new JPanel(new BorderLayout(0, 6));
         left.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 4));
-        left.add(search, BorderLayout.NORTH);
-        left.add(new JScrollPane(list), BorderLayout.CENTER);
+        left.add(header, BorderLayout.NORTH);      // CHANGED: was search
+        left.add(listCards, BorderLayout.CENTER);  // CHANGED: was new JScrollPane(list)
         left.add(buttons, BorderLayout.SOUTH);
 
         editor.setLineWrap(true);
