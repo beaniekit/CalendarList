@@ -118,7 +118,7 @@ public class CalendarList extends JFrame {
 
         flushSave();
         Note n = new Note(file, name, "");
-        allNotes.add(0, n);
+        allNotes.addFirst(n);
         currentNote = n;
         search.setText("");
         refreshList();
@@ -226,7 +226,7 @@ public class CalendarList extends JFrame {
         add(split);
     }
 
-    public static void main(String[] args) {
+    static void main() {
         SwingUtilities.invokeLater(() -> new CalendarList().setVisible(true));
     }
 }

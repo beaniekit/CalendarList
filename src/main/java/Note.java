@@ -44,4 +44,13 @@ public class Note {
     public void setText(String text) {
         this.text = text;
     }
+
+    /** Allows the JList to sort by note names. Not by the weird names it gives for objects.
+     *
+     * @return Note Name
+     */
+    @Override
+    public String toString() {
+        return this.name;
+    }
 }
