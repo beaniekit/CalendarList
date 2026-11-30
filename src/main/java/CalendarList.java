@@ -224,7 +224,8 @@ public class CalendarList extends JFrame {
             due = askForDate(); // null if they cancel, which just means "no date"
         }
 
-        ToDoList.addItem(name, desc);
+        if (due == null) ToDoList.addItem(name, desc);
+        else ToDoList.addItem(name, desc, due);
         refreshTodos();
     }
 
