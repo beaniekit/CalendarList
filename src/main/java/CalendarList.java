@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 
 /**
  * Notes - a note-taking app.
@@ -88,14 +90,15 @@ public class CalendarList extends JFrame {
         }
     }
 
+
     /**
      * @param note Note being shown
      */
     private void showNote(Note note) {
         loading = true;
-        editor.setText(note == null || note.getText() == null ? "" : note.getText());
         editor.setCaretPosition(0);
         editor.setEditable(note != null);
+        showClean();
         loading = false;
     }
 
@@ -172,6 +175,40 @@ public class CalendarList extends JFrame {
         };
     }
 
+    private void editRaw() {
+        String raw = currentNote == null ? "" : currentNote.getText();
+        loading = true;
+        editor.setText(raw);
+        loading = false;
+    }
+
+    public void showClean() {
+        String reference = currentNote == null ? "" : currentNote.getText();
+        String clean = reference;
+
+        int start = -1;
+        for (int i = 0; i < reference.length(); i++) {
+            if (reference.charAt(i) == '[') {
+                start = i;
+            } else if (reference.charAt(i) == ']' && start != -1) {
+                String token = reference.substring(start, i + 1);
+                String[] info = reference.substring(start + 1, i).split(",");  // Info[0] is command Info[1] is id
+                if (info.length == 2 && info[0].trim().equals("ToDo")) {
+                    Object item = ToDoList.getItem(info[1].trim());
+                    if (item != null) {
+                        clean = clean.replace(token, item.toString());
+                    }
+                }
+                start = -1;
+            }
+        }
+
+        loading = true;
+        editor.setText(clean);
+        editor.setCaretPosition(0);
+        loading = false;
+    }
+
     /**
      * UI Builder
      */
@@ -216,6 +253,18 @@ public class CalendarList extends JFrame {
             currentNote.setText(editor.getText());
             saveTimer.restart();     // debounce disk writes
         }));
+
+        editor.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                editRaw();
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                showClean();
+            }
+        });
 
         JPanel right = new JPanel(new BorderLayout());
         right.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 8));
