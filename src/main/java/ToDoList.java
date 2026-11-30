@@ -141,7 +141,7 @@ public class ToDoList {
         return itemString;
     }
 
-    private static class Item implements Serializable {
+    public static class Item implements Serializable {
         private static final long serialVersionUID = 1L;
 
         private final String name;
