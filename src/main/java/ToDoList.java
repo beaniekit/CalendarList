@@ -1,6 +1,7 @@
 
 import java.io.*;
 import java.nio.file.*;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -128,9 +129,15 @@ public class ToDoList {
 
         private final String description;
         private boolean done;
+        private LocalDate dueBy;
 
         public Item(String description) {
             this.description = description;
+        }
+
+        public Item(String description, LocalDate dueBy) {
+            this.description = description;
+            this.dueBy = dueBy;
         }
 
         public String getDescription() {
@@ -143,7 +150,7 @@ public class ToDoList {
 
         @Override
         public String toString() {
-            return (done ? "[x] " : "[ ] ") + description;
+            return (done ? "[x] " : "[ ] ") + (dueBy != null ? dueBy.toString() : "") +  description;
         }
     }
 
