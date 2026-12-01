@@ -1,5 +1,8 @@
 import javax.swing.*;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DefaultCaret;
 import java.awt.*;
+import java.awt.geom.Rectangle2D;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
@@ -12,6 +15,7 @@ public class Timeline extends JScrollPane {
     private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM");
 
     private final JTextArea text = new JTextArea();
+    private int todayOffset;
 
     public Timeline() {
         text.setEditable(false);
@@ -19,6 +23,7 @@ public class Timeline extends JScrollPane {
         text.setWrapStyleWord(true);
         text.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 15));
         text.setMargin(new Insets(10, 10, 10, 10));
+        ((DefaultCaret) text.getCaret()).setUpdatePolicy(DefaultCaret.NEVER_UPDATE); // for the scrolling
         setViewportView(text);
         reload();
     }
@@ -39,6 +44,7 @@ public class Timeline extends JScrollPane {
         String result = "";
         for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
             boolean isToday = day.equals(today);
+            if (isToday) todayOffset = result.length();
 
             result += label(day, today) + (isToday ? " (Today)" : "") + "\n";
             for (ToDoList.Item item : ToDoList.getItems()) {
@@ -53,6 +59,19 @@ public class Timeline extends JScrollPane {
         SwingUtilities.invokeLater(() -> getViewport().setViewPosition(pos));
     }
 
+    /** Scrolls so today's heading sits in the middle of the view. Call once the panel is visible. */
+    public void centerOnToday() {
+        validate();
+        try {
+            Rectangle2D box = text.modelToView2D(todayOffset);
+            if (box == null) return;
+            Rectangle r = box.getBounds();
+            int viewH = getViewport().getHeight();
+            int y = r.y - (viewH - r.height) / 2;
+            int maxY = Math.max(0, text.getHeight() - viewH);
+            getViewport().setViewPosition(new Point(0, Math.max(0, Math.min(y, maxY))));
+        } catch (BadLocationException ignored) { }
+    }
 
     /** "December 1st", plus the year if it isn't the current one. */
     private static String label(LocalDate d, LocalDate today) {

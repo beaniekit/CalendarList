@@ -199,6 +199,7 @@ public class CalendarList extends JFrame {
         showingTimeline = show;
         if (show) timeline.reload();
         rightLayout.show(rightCards, show ? "timeline" : "editor");
+        if (show) SwingUtilities.invokeLater(timeline::centerOnToday);
         calendarBtn.setText(show ? "Editor" : "Calendar");
     }
 
@@ -412,7 +413,7 @@ public class CalendarList extends JFrame {
         JPanel right = new JPanel(new BorderLayout());
         right.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 8));
         rightCards.add(new JScrollPane(editor), "editor");
-        rightCards.add(new JScrollPane(timeline), "timeline");
+        rightCards.add(timeline, "timeline");
         right.add(rightCards, BorderLayout.CENTER);
 
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right);
