@@ -20,7 +20,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
-// Edits are marked with "// NEW" or "// CHANGED" comments.
 public class CalendarList extends JFrame {
     private static final Path DIR = Paths.get(System.getProperty("user.home"), ".calendarlist");
 
@@ -37,6 +36,12 @@ public class CalendarList extends JFrame {
     private final JPanel listCards = new JPanel(cards);
     private JButton modeBtn;
     private boolean showingTodos;
+
+    private final Timeline timeline = new Timeline();
+    private final CardLayout rightLayout = new CardLayout();
+    private final JPanel rightCards = new JPanel(rightLayout);
+    private JButton calendarBtn;
+    private boolean showingTimeline;
 
     private Note currentNote;
     private boolean loading;
@@ -135,6 +140,7 @@ public class CalendarList extends JFrame {
         currentNote = n;
         search.setText("");
         refreshList();
+        showTimeline(false);
         showNote(currentNote);
         editor.requestFocusInWindow();
     }
@@ -177,9 +183,27 @@ public class CalendarList extends JFrame {
     private void refreshTodos() {
         todoModel.clear();
         String q = search.getText().toLowerCase().trim();
-        for (ToDoList.Item item : ToDoList.getItems()) {
+
+        List<ToDoList.Item> sorted = new ArrayList<>(ToDoList.getItems());
+        sorted.sort(Comparator.comparing(ToDoList.Item::getDueBy,
+                Comparator.nullsLast(Comparator.naturalOrder())));
+
+        for (ToDoList.Item item : sorted) {
             if (q.isEmpty() || item.getName().toLowerCase().contains(q)) todoModel.addElement(item);
         }
+        reloadTimeline();
+    }
+
+    private void showTimeline(boolean show) {
+        if (show == showingTimeline) return;
+        showingTimeline = show;
+        if (show) timeline.reload();
+        rightLayout.show(rightCards, show ? "timeline" : "editor");
+        calendarBtn.setText(show ? "Editor" : "Calendar");
+    }
+
+    private void reloadTimeline() {
+        if (showingTimeline) timeline.reload();
     }
 
     private void toggleMode() {
@@ -188,20 +212,6 @@ public class CalendarList extends JFrame {
         modeBtn.setText(showingTodos ? "Notes" : "Todos"); // label shows where you'll go next
         search.setText("");
         if (showingTodos) refreshTodos(); else refreshList();
-    }
-
-    private LocalDate askForDate() {
-        while (true) {
-            String input = JOptionPane.showInputDialog(this, "Due date (YYYY-MM-DD):",
-                    "Due Date", JOptionPane.PLAIN_MESSAGE);
-            if (input == null) return null;
-            try {
-                return LocalDate.parse(input.strip());
-            } catch (DateTimeParseException e) {
-                JOptionPane.showMessageDialog(this,
-                        "Please use the format YYYY-MM-DD, for example 2026-12-31.");
-            }
-        }
     }
 
     private void newTodo() {
@@ -227,6 +237,20 @@ public class CalendarList extends JFrame {
         if (due == null) ToDoList.addItem(name, desc);
         else ToDoList.addItem(name, desc, due);
         refreshTodos();
+    }
+
+    private LocalDate askForDate() {
+        while (true) {
+            String input = JOptionPane.showInputDialog(this, "Due date (YYYY-MM-DD):",
+                    "Due Date", JOptionPane.PLAIN_MESSAGE);
+            if (input == null) return null;
+            try {
+                return LocalDate.parse(input.strip());
+            } catch (DateTimeParseException e) {
+                JOptionPane.showMessageDialog(this,
+                        "Please use the format YYYY-MM-DD, for example 2026-12-31.");
+            }
+        }
     }
 
     private void deleteTodo() {
@@ -269,7 +293,7 @@ public class CalendarList extends JFrame {
                 String token = reference.substring(start, i + 1);
                 String[] info = reference.substring(start + 1, i).split(",");  // Info[0] is command Info[1] is id
                 if (info.length == 2 && info[0].trim().equals("ToDo")) {
-                    ToDoList.Item item = ToDoList.getItem(info[1].trim()); // CHANGED: was Object
+                    ToDoList.Item item = ToDoList.getItem(info[1].trim());
                     if (item != null) {
                         clean = clean.replace(token, item.toString());
                     }
@@ -298,11 +322,12 @@ public class CalendarList extends JFrame {
             if (e.getValueIsAdjusting() || refreshing) return;
             flushSave();
             currentNote = list.getSelectedValue();
+            showTimeline(false);
             showNote(currentNote);
         });
 
         todoList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        todoList.setCellRenderer(new DefaultListCellRenderer() { // for whenever it gets repainted and needs to update
+        todoList.setCellRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> l, Object value, int index,
                                                           boolean selected, boolean focus) {
@@ -322,6 +347,7 @@ public class CalendarList extends JFrame {
                 int i = ToDoList.getItems().indexOf(item);
                 if (item.isDone()) ToDoList.markNotDone(i); else ToDoList.markDone(i);
                 todoList.repaint();
+                reloadTimeline();
                 if (!editor.hasFocus()) showClean();
             }
         });
@@ -333,7 +359,6 @@ public class CalendarList extends JFrame {
 
         JButton newBtn = new JButton("New");
         JButton delBtn = new JButton("Delete");
-
         newBtn.addActionListener(e -> { if (showingTodos) newTodo(); else newNote(); });
         delBtn.addActionListener(e -> { if (showingTodos) deleteTodo(); else deleteNote(); });
         JPanel buttons = new JPanel(new GridLayout(1, 2, 6, 0));
@@ -342,9 +367,8 @@ public class CalendarList extends JFrame {
 
         modeBtn = new JButton("Todos");
         modeBtn.addActionListener(e -> toggleMode());
-        JButton calendarBtn = new JButton("Calendar");
-        calendarBtn.addActionListener(e ->
-                JOptionPane.showMessageDialog(this, "hey wait im working on it"));
+        calendarBtn = new JButton("Calendar");
+        calendarBtn.addActionListener(e -> showTimeline(!showingTimeline));
 
         JPanel topBar = new JPanel(new GridLayout(1, 2, 6, 0));
         topBar.add(modeBtn);
@@ -359,8 +383,8 @@ public class CalendarList extends JFrame {
 
         JPanel left = new JPanel(new BorderLayout(0, 6));
         left.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 4));
-        left.add(header, BorderLayout.NORTH);      // CHANGED: was search
-        left.add(listCards, BorderLayout.CENTER);  // CHANGED: was new JScrollPane(list)
+        left.add(header, BorderLayout.NORTH);
+        left.add(listCards, BorderLayout.CENTER);
         left.add(buttons, BorderLayout.SOUTH);
 
         editor.setLineWrap(true);
@@ -387,7 +411,9 @@ public class CalendarList extends JFrame {
 
         JPanel right = new JPanel(new BorderLayout());
         right.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 8));
-        right.add(new JScrollPane(editor), BorderLayout.CENTER);
+        rightCards.add(new JScrollPane(editor), "editor");
+        rightCards.add(new JScrollPane(timeline), "timeline");
+        right.add(rightCards, BorderLayout.CENTER);
 
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right);
         split.setDividerLocation(230);

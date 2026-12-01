@@ -171,19 +171,14 @@ public class ToDoList {
             return done;
         }
 
+        public LocalDate getDueBy() {
+            return dueBy;
+        }
+
         @Override
         public String toString() {
             return (done ? "[x] " : "[ ] ") + (dueBy != null ? dueBy.toString() : "") +  description;
         }
     }
 
-    static void main(String[] args) {
-        ToDoList.addItem("" + java.time.LocalTime.now().withNano(0), "Item added at " + java.time.LocalTime.now().withNano(0));
-        if (ToDoList.size() == 1) ToDoList.markDone(0);
-
-        System.out.println("Saved to: " + getFile());
-        System.out.println(ToDoList.getItemList());
-        System.out.println(ToDoList.getItem(0));
-        System.out.println(ToDoList.getItem("14:18:12"));
-    }
 }
