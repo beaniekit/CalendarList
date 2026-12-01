@@ -84,5 +84,6 @@ public class Timeline extends JScrollPane {
         };
         String year = d.getYear() == today.getYear() ? "" : ", " + d.getYear();
         return MONTH.format(d) + " " + n + suffix + year;
+
     }
 }

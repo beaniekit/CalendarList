@@ -180,6 +180,9 @@ public class CalendarList extends JFrame {
         refreshing = false;
     }
 
+    /**
+     * Refreshes the list of items to do on the left.
+     */
     private void refreshTodos() {
         todoModel.clear();
         String q = search.getText().toLowerCase().trim();
@@ -194,6 +197,9 @@ public class CalendarList extends JFrame {
         reloadTimeline();
     }
 
+    /**
+    * Shows calendar timeline
+     */
     private void showTimeline(boolean show) {
         if (show == showingTimeline) return;
         showingTimeline = show;
@@ -282,6 +288,10 @@ public class CalendarList extends JFrame {
         loading = false;
     }
 
+    /**
+     * When you tab out, we show you a clean formatted version of the text.
+     * This is for showcasing formatting like [ToDo,ToDoID] and putting todos in the code.
+     */
     public void showClean() {
         String reference = currentNote == null ? "" : currentNote.getText();
         String clean = reference;
@@ -342,13 +352,13 @@ public class CalendarList extends JFrame {
         todoList.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() != 2) return;
+                if (e.getClickCount() != 2) return; // double click
                 ToDoList.Item item = todoList.getSelectedValue();
                 if (item == null) return;
                 int i = ToDoList.getItems().indexOf(item);
                 if (item.isDone()) ToDoList.markNotDone(i); else ToDoList.markDone(i);
                 todoList.repaint();
-                reloadTimeline();
+                reloadTimeline(); // refresh updates
                 if (!editor.hasFocus()) showClean();
             }
         });

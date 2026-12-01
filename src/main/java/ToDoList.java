@@ -177,7 +177,7 @@ public class ToDoList {
 
         @Override
         public String toString() {
-            return (done ? "[x] " : "[ ] ") + (dueBy != null ? dueBy.toString() : "") +  description;
+            return (done ? "[x] " : "[ ] ") + (dueBy != null ? dueBy.toString() + " " : "") +  description;
         }
     }
 
